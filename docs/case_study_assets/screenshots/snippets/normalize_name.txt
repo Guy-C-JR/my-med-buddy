@@ -1,0 +1,50 @@
+ 101     def normalize_name(self, raw_name: str | None, ndc: str | None = None) -> dict[str, Any]:
+ 102         cleaned = self._clean_name(raw_name)
+ 103         ndc_cleaned = self._clean_ndc(ndc)
+ 104         if not cleaned:
+ 105             if ndc_cleaned and getattr(self.kb, "rxnorm", None) and hasattr(self.kb.rxnorm, "normalize_ndc"):
+ 106                 ndc_match = self.kb.rxnorm.normalize_ndc(ndc_cleaned)
+ 107                 if ndc_match:
+ 108                     return self._build_normalized_payload(
+ 109                         raw_name=raw_name,
+ 110                         cleaned_name=cleaned,
+ 111                         rxnorm_match=ndc_match,
+ 112                         kb_results=[],
+ 113                     )
+ 114             return {
+ 115                 "drug_name_raw": raw_name,
+ 116                 "drug_name_normalized": None,
+ 117                 "brand_name": None,
+ 118                 "generic_name": None,
+ 119                 "medication_class": None,
+ 120                 "confidence_bonus": 0.0,
+ 121                 "warnings": ["Medication name could not be confidently extracted."],
+ 122             }
+ 123 
+ 124         rxnorm_source = getattr(self.kb, "rxnorm", None)
+ 125         rxnorm_match = None
+ 126         if ndc_cleaned and rxnorm_source and hasattr(rxnorm_source, "normalize_ndc"):
+ 127             rxnorm_match = rxnorm_source.normalize_ndc(ndc_cleaned)
+ 128         if not rxnorm_match and rxnorm_source and hasattr(rxnorm_source, "normalize_drug_name"):
+ 129             rxnorm_match = rxnorm_source.normalize_drug_name(cleaned)
+ 130 
+ 131         return self._build_normalized_payload(
+ 132             raw_name=raw_name,
+ 133             cleaned_name=cleaned,
+ 134             rxnorm_match=rxnorm_match,
+ 135             kb_results=self.kb.search_drugs(
+ 136                 (
+ 137                     rxnorm_match.get("generic_name")
+ 138                     or rxnorm_match.get("name")
+ 139                     or cleaned
+ 140                 ) if rxnorm_match else cleaned,
+ 141                 limit=5,
+ 142             ).get("results", []),
+ 143             ndc=ndc_cleaned,
+ 144         )
+ 145 
+ 146     def _build_normalized_payload(
+ 147         self,
+ 148         *,
+ 149         raw_name: str | None,
+ 150         cleaned_name: str | None,

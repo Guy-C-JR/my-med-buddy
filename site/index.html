@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Med Buddy | Guy Giordano Jr</title>
+  <meta name="description" content="Healthcare-adjacent AI project combining iOS medication capture, FastAPI normalization, biomedical data engineering, and LLM training workflows.">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #111111;
+      --paper: #f7f8f5;
+      --white: #ffffff;
+      --line: #d8ddd8;
+      --teal: #128577;
+      --red: #b6323e;
+      --muted: #5a625f;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 17px;
+      line-height: 1.55;
+      letter-spacing: 0;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .hero {
+      position: relative;
+      min-height: 78svh;
+      display: flex;
+      align-items: center;
+      background-image: url("assets/evidence-companion.png");
+      background-size: cover;
+      background-position: center;
+      color: var(--white);
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.66);
+    }
+
+    .hero-content {
+      position: relative;
+      width: min(760px, calc(100% - 40px));
+      margin-left: max(24px, 8vw);
+      padding: 88px 0;
+    }
+
+    .eyebrow {
+      margin: 0 0 18px;
+      color: #d9fff8;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 22px;
+      font-size: 4.2rem;
+      line-height: 0.98;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      max-width: 690px;
+      margin-bottom: 30px;
+      font-size: 1.25rem;
+      color: #f1f4ef;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 700;
+      transition: transform 160ms ease, background 160ms ease, color 160ms ease;
+    }
+
+    .button.primary {
+      background: var(--white);
+      color: var(--ink);
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+      background: var(--teal);
+      color: var(--white);
+      border-color: var(--teal);
+    }
+
+    section {
+      padding: 72px max(24px, 7vw);
+    }
+
+    .section-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    .kicker {
+      color: var(--red);
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      max-width: 850px;
+      font-size: 2.3rem;
+      line-height: 1.08;
+      letter-spacing: 0;
+      margin-bottom: 24px;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+      gap: 48px;
+      align-items: start;
+    }
+
+    .metrics {
+      display: grid;
+      gap: 14px;
+    }
+
+    .metric {
+      border-left: 5px solid var(--teal);
+      padding: 4px 0 4px 18px;
+      background: var(--white);
+      border-radius: 0 8px 8px 0;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 1.5rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 28px;
+    }
+
+    .tile {
+      min-height: 230px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--white);
+      transition: transform 160ms ease, border-color 160ms ease;
+    }
+
+    .tile:hover {
+      transform: translateY(-4px);
+      border-color: var(--teal);
+    }
+
+    .tile h3 {
+      margin-bottom: 12px;
+      font-size: 1.25rem;
+    }
+
+    .band {
+      background: var(--white);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .evidence-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 28px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .evidence-list li {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    code {
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 0.95em;
+      color: var(--red);
+    }
+
+    .final {
+      background: #111111;
+      color: var(--white);
+    }
+
+    .final p {
+      color: #edf2ee;
+    }
+
+    @media (max-width: 900px) {
+      h1 {
+        font-size: 3rem;
+      }
+
+      .lead {
+        font-size: 1.1rem;
+      }
+
+      .split,
+      .grid,
+      .evidence-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        font-size: 16px;
+      }
+
+      h1 {
+        font-size: 2.35rem;
+      }
+
+      h2 {
+        font-size: 1.85rem;
+      }
+
+      .hero-content {
+        width: calc(100% - 32px);
+        margin-left: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <div class="hero-content">
+        <p class="eyebrow">Guy Giordano Jr | Applied AI Engineering</p>
+        <h1>My Med Buddy</h1>
+        <p class="lead">Medication-safety AI across iOS scan intake, backend normalization, biomedical data engineering, and domain-specific LLM training.</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/Guy-C-JR/my-med-buddy">View GitHub Repository</a>
+          <a class="button" href="mailto:guy.c.giordano@gmail.com">Contact Guy</a>
+        </div>
+      </div>
+    </header>
+
+    <section>
+      <div class="section-inner split">
+        <div>
+          <p class="kicker">Skill Signal</p>
+          <h2>A healthcare-adjacent product stack built from capture to model behavior.</h2>
+          <p>My Med Buddy ties together SwiftUI, VisionKit OCR, FastAPI, RxNorm/NDC normalization, PubChem and ClinPGx enrichment, deterministic assistant routing, QLoRA training, and evaluation harnesses.</p>
+          <p>The strongest work is the engineering loop: observed failure modes, redesigned training data, safer orchestration, and explicit evidence/provenance checks before medication data changes state.</p>
+        </div>
+        <div class="metrics">
+          <div class="metric"><strong>28</strong>topic-focused medication and PGx training areas documented in the LLM work</div>
+          <div class="metric"><strong>25</strong>safety-oriented evaluation prompts for hallucination and unsafe-language checks</div>
+          <div class="metric"><strong>4 layers</strong>iOS intake, FastAPI services, biomedical ETL, and local model runtime</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="section-inner">
+        <p class="kicker">System Work</p>
+        <h2>Built for medication intake, normalization, and constrained assistance.</h2>
+        <div class="grid">
+          <article class="tile">
+            <h3>Scan-to-import</h3>
+            <p>VisionKit document capture, OCR, backend parsing, duplicate-safe import payloads, reminder handoff, and provenance recording.</p>
+          </article>
+          <article class="tile">
+            <h3>Safety routing</h3>
+            <p>Ambiguity detection, clarification prompts, tool-backed medication answers, evidence checks, and model fallback behavior.</p>
+          </article>
+          <article class="tile">
+            <h3>Biomedical AI</h3>
+            <p>QLoRA workflows, PubChem and ClinPGx processing, training corpus generation, GGUF portability notes, and model evaluation scripts.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-inner">
+        <p class="kicker">Code Evidence</p>
+        <h2>Concrete files for technical review.</h2>
+        <ul class="evidence-list">
+          <li><code>ios-app/MyMedBuddy/Shared/Scanning/DocumentScannerView.swift</code><br>VisionKit scan wrapper and capture flow.</li>
+          <li><code>backend/src/api/routes/medication_scan.py</code><br>FastAPI document scan endpoint.</li>
+          <li><code>backend/src/services/medication_normalizer.py</code><br>NDC-first RxNorm normalization path.</li>
+          <li><code>backend/src/agent/eve_agent.py</code><br>Medication assistant routing and clarification behavior.</li>
+          <li><code>ai-model/src/training/finetune_qlora.py</code><br>Mistral-class adapter training workflow.</li>
+          <li><code>backend/tests/test_medication_importer.py</code><br>Safety-oriented import behavior under test.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="final">
+      <div class="section-inner">
+        <p class="kicker">Positioning</p>
+        <h2>Applied healthcare AI, framed carefully.</h2>
+        <p>This is a technical case study in healthcare-adjacent AI systems engineering. It demonstrates medication data normalization, OCR intake, biomedical ETL, LLM training workflows, and safety-aware orchestration without claiming clinical validation, regulatory approval, or autonomous medical decision-making.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

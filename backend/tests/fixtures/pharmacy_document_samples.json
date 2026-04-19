@@ -1,0 +1,29 @@
+{
+  "standard_outpatient": {
+    "text": "CVS PHARMACY\nPatient: John Doe\nRx Number: RX-123456\nLISINOPRIL 10 mg tablets\nTake 1 tablet by mouth once daily\nQty: 30\nRefills: 2\nFill Date: 03/15/2026\nPrescriber: Dr. Smith\n"
+  },
+  "multi_med_summary": {
+    "text": "AFTER VISIT MEDICATION SUMMARY\nPatient: Jane Doe\nMetformin 500 mg tablet\nTake 1 tablet by mouth twice daily with meals\nQty: 60\nRefills: 3\n\nAtorvastatin 20 mg tablet\nTake 1 tablet by mouth nightly\nQty: 30\nRefills: 2\n"
+  },
+  "shorthand_sig": {
+    "text": "WALGREENS\nRx: METOPROLOL TARTRATE 25 mg tablets\nSIG: 1 tab PO BID\nQty: 60\nDays Supply: 30\n"
+  },
+  "ambiguous_dose": {
+    "text": "MEDICATION GUIDE\nMetformin tablets\nTake as directed by your doctor.\nRead this medication guide before you start.\n"
+  },
+  "meijer_stimulant_printout": {
+    "text": "A134\n03/18/2026\nDoe, Jamie\nmeijer\nAMPHET/DEXTR ER 24HR 30 MG CAP EUT\nTAKE ONE CAPSULE BY MOUTH EVERY MORNING\nQty 30\nPrescription Notes\nScan for medication information\nKEY 630\n$20.00\n"
+  },
+  "standard_bottle_label": {
+    "text": "Local Pharmacy\n123 Main Street\nAnytown, USA 11111\n(800) 555-5555\nNO 0060023-08291\nJANE SMITH\nDR. C JONES\nDATE 06/23/09\nTAKE ONE CAPSULE BY MOUTH THREE TIMES DAILY FOR 10 DAYS UNTIL ALL TAKEN\nAMOXICILLIN 500MG CAPSULES\nQTY 30\nNO REFILLS - DR. AUTHORIZATION REQUIRED\nUSE BEFORE 06/23/12\n"
+  },
+  "local_pharmacy_bottle_label": {
+    "text": "CHRIS SMITHBRIAR\nDATE: 12/09/23\nALPRAZOLAM 0.5 MG TABLETS\nTAKE 1 TABLET BY MOUTH UP TO 3 TIMES DAILY\nRx: 0439567-64430\nEXPIRATION DATE 12/09/24\nQTY 90\nNO REFILLS - DR. AUTH REQUIRED\n9415 Y 55 OFFICE ROAD, SARASOTA, FL 34234\n(941) 555-0162\n"
+  },
+  "embedded_warning_label": {
+    "text": "JANE DOE\nAnywhere street, Anywhere town\nDEXAMETHASONE 4MG TABLET\nTAKE ONE TABLET BY MOUTH DAILY\nWarning: Take this with food.\nRx: 9121241\nQty: 30\n2 refills before December 31, 2026\nWaePharm\n608-274-1131\n"
+  },
+  "novelty_graduation_label": {
+    "text": "Hampton University Nursing School\nAmanda J. Stetson, RN\nQuantity: 1 Nursing Degree\nDate: 2024\nCOMPLETEDOL: 100mg Extra Strength\nDirections: Take 1 tablet every 5 minutes as needed for intense sugar cravings.\nWARNING: Do not take this medication unless you are in a celebratory mood and willing to congratulate the hard working graduate.\nPOSSIBLE SIDE EFFECTS INCLUDE: Hyperactivity, Delicious Euphoria, and Sugar Addiction\n"
+  }
+}

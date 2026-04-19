@@ -1,0 +1,20 @@
+   5     func recognizeText(in image: UIImage) async throws -> String {
+   6         guard let cgImage = image.cgImage else {
+   7             throw OCRServiceError.invalidImage
+   8         }
+   9 
+  10         return try await withCheckedThrowingContinuation { continuation in
+  11             let request = VNRecognizeTextRequest { request, error in
+  12                 if let error {
+  13                     continuation.resume(throwing: error)
+  14                     return
+  15                 }
+  16 
+  17                 let observations = request.results as? [VNRecognizedTextObservation] ?? []
+  18                 let lines = observations.compactMap { $0.topCandidates(1).first?.string }
+  19                 continuation.resume(returning: lines.joined(separator: "\n"))
+  20             }
+  21             request.recognitionLevel = .accurate
+  22             request.usesLanguageCorrection = true
+  23             request.recognitionLanguages = ["en-US"]
+  24 

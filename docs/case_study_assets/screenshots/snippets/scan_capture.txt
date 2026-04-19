@@ -1,0 +1,8 @@
+  11     func makeUIViewController(context: Context) -> VNDocumentCameraViewController {
+  12         let controller = VNDocumentCameraViewController()
+  13         controller.delegate = context.coordinator
+  14         return controller
+  15     }
+  16 
+  17     func updateUIViewController(_ uiViewController: VNDocumentCameraViewController, context: Context) {}
+  18 

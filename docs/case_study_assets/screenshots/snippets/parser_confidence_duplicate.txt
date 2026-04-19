@@ -1,0 +1,47 @@
+ 575     def _candidate_confidence(
+ 576         self,
+ 577         *,
+ 578         normalized_name: str | None,
+ 579         strength_value: str | None,
+ 580         sig_raw: str | None,
+ 581         frequency: str | None,
+ 582         route: str | None,
+ 583         rx_number: str | None,
+ 584         patient_specific: bool,
+ 585         bonus: float,
+ 586     ) -> float:
+ 587         confidence = 0.22
+ 588         if normalized_name:
+ 589             confidence += 0.28
+ 590         if strength_value:
+ 591             confidence += 0.10
+ 592         if sig_raw:
+ 593             confidence += 0.15
+ 594         if frequency:
+ 595             confidence += 0.08
+ 596         if route:
+ 597             confidence += 0.06
+ 598         if rx_number:
+ 599             confidence += 0.05
+ 600         if patient_specific:
+ 601             confidence += 0.08
+ 602         confidence += bonus
+ 603         return round(max(0.05, min(confidence, 0.99)), 2)
+ 604 
+ 605     def _document_confidence(self, candidates: list[dict[str, Any]], patient_specific: bool) -> float:
+ 606         if not candidates:
+ 607             return 0.15
+ 608         average = sum(float(candidate.get("scan_confidence") or 0.0) for candidate in candidates) / len(candidates)
+ 609         if patient_specific:
+ 610             average += 0.05
+ 611         return round(min(average, 0.99), 2)
+ 612 
+ 613     def _detect_duplicate(self, candidate: dict[str, Any], current_medications: list[dict[str, Any]]) -> dict[str, Any] | None:
+ 614         candidate_name = str(candidate.get("drug_name_normalized") or candidate.get("generic_name") or candidate.get("drug_name_raw") or "").strip().lower()
+ 615         candidate_strength = str(candidate.get("strength_value") or "").strip().lower()
+ 616         candidate_route = str(candidate.get("route_of_administration") or "").strip().lower()
+ 617         if not candidate_name:
+ 618             return None
+ 619 
+ 620         for current in current_medications:
+ 621             current_name = str(current.get("generic_name") or current.get("name") or "").strip().lower()

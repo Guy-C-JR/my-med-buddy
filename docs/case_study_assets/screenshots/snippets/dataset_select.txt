@@ -1,0 +1,22 @@
+  78 def find_data_path():
+  79     """Find the training data file"""
+  80     possible_paths = [
+  81         Path(__file__).resolve().parents[3] / "data" / "processed" / "training_data_comprehensive_plus_clinpgx_plus_pubchem.jsonl",
+  82         Path(__file__).resolve().parents[3] / "data" / "processed" / "training_data_comprehensive_plus_clinpgx.jsonl",
+  83         Path(__file__).resolve().parents[3] / "data" / "processed" / "training_data_comprehensive.jsonl",
+  84         Path(__file__).parent.parent.parent.parent / "data" / "processed" / "training_data_comprehensive_plus_clinpgx_plus_pubchem.jsonl",
+  85         Path(__file__).parent.parent.parent.parent / "data" / "processed" / "training_data_comprehensive_plus_clinpgx.jsonl",
+  86         Path(__file__).parent.parent.parent.parent / "data" / "processed" / "training_data_comprehensive.jsonl",
+  87     ]
+  88 
+  89     for path in possible_paths:
+  90         if path.exists():
+  91             return str(path)
+  92 
+  93     raise FileNotFoundError(
+  94         "Could not find training_data_comprehensive_plus_clinpgx_plus_pubchem.jsonl, "
+  95         "training_data_comprehensive_plus_clinpgx.jsonl, or training_data_comprehensive.jsonl"
+  96     )
+  97 
+  98 
+  99 def load_training_data(data_path: str, max_samples: int = None):

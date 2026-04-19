@@ -1,0 +1,33 @@
+ 359   xcodebuild \
+ 360     -project "$LOCAL_ROOT/${PROJECT_NAME}.xcodeproj" \
+ 361     -scheme "$SCHEME" \
+ 362     -configuration Debug \
+ 363     -sdk iphonesimulator \
+ 364     -destination "id=$SIM_ID" \
+ 365     -derivedDataPath "$DERIVED_DATA_PATH" \
+ 366     CODE_SIGNING_ALLOWED=NO \
+ 367     build
+ 368 else
+ 369   start_backend_if_needed
+ 370   prewarm_foundation_model_if_needed
+ 371   probe_eve_voice_configuration
+ 372   log "RUN_BUILD=0, skipping build"
+ 373 fi
+ 374 
+ 375 APP_PATH="$DERIVED_DATA_PATH/Build/Products/Debug-iphonesimulator/${PROJECT_NAME}.app"
+ 376 if [[ ! -d "$APP_PATH" ]]; then
+ 377   echo "Built app not found at: $APP_PATH" >&2
+ 378   echo "If you skipped build, run with RUN_BUILD=1 or set DERIVED_DATA_PATH correctly." >&2
+ 379   exit 1
+ 380 fi
+ 381 
+ 382 log "Installing and launching app"
+ 383 xcrun simctl terminate "$SIM_ID" "$BUNDLE_ID" 2>/dev/null || true
+ 384 xcrun simctl uninstall "$SIM_ID" "$BUNDLE_ID" 2>/dev/null || true
+ 385 xcrun simctl install "$SIM_ID" "$APP_PATH"
+ 386 LAUNCH_OUTPUT="$(
+ 387   SIMCTL_CHILD_MEDBUDDY_FORCE_EVE_VOICE="$FORCE_EVE_VOICE" \
+ 388   SIMCTL_CHILD_MEDBUDDY_ASSISTANT_TIMEOUT_SECONDS="$ASSISTANT_TIMEOUT_SECONDS" \
+ 389   SIMCTL_CHILD_MEDBUDDY_DEV_USER_ID="$DEV_USER_ID" \
+ 390   SIMCTL_CHILD_MEDBUDDY_SPEECH_PROVIDER="$TTS_PROVIDER" \
+ 391   xcrun simctl launch "$SIM_ID" "$BUNDLE_ID"

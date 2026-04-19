@@ -1,0 +1,11 @@
+# My Med Buddy LLM — AI Engineer Version
+
+I am developing a domain-specific LLM for medication safety and pharmacogenomics inside the My Med Buddy platform. The strongest part of the work is not a vague “AI healthcare assistant” claim; it is the engineering loop around the model: dataset design, training iteration, evaluation, inference/runtime integration, and product-facing orchestration.
+
+The project includes a documented Round 1 to Round 2 transition driven by observed failure. Round 1 responses were too short and too database-like, so Round 2 was redesigned to target long-form, clinically legible narrative output. In the checked-in workspace, the Round 2 seed corpus is split across 28 topic-specific JSONL files covering CYP2D6, CYP2C19, warfarin, TPMT/NUDT15, HLA risks, DPYD/UGT1A1, DDIs, patient safety, cardiovascular medications, diabetes, oncology, psychiatry, renal dosing, HIV medications, anticoagulation, polypharmacy, emergency pharmacology, and related domains.
+
+On the training side, the repository contains QLoRA-style fine-tuning code for Mistral-class models with LoRA target-module selection, quantized loading, bf16 support, gradient accumulation, supervised JSONL loading, and adapter export. On the data side, it includes a Round 2 pipeline that generates Alpaca-format examples from CPIC, PharmGKB, and PubMed, plus combine/dedup/split tooling for producing train/validation/test outputs.
+
+The model work is integrated into a broader application architecture rather than isolated in notebooks. The repo includes a biomedical processor that exports SQLite knowledge stores and training data, a local adapter-backed inference runtime, a FastAPI-side foundation-model gateway with readiness and fallback handling, and assistant orchestration that routes medication questions through evidence-aware logic before or around generation. There is also a 25-prompt evaluation harness that flags hallucinated citations, overconfident dosing, and missing safety language, plus a GGUF conversion workflow for efficient local inference.
+
+The most accurate hiring-manager framing is: this project demonstrates applied LLM engineering in a healthcare-adjacent domain, with real evidence of dataset iteration, fine-tuning workflow design, local inference/runtime thinking, and product integration.

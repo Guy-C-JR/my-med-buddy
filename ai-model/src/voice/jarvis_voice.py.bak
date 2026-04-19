@@ -1,0 +1,227 @@
+import os
+import re
+import subprocess
+import tempfile
+import logging
+from pathlib import Path
+
+log = logging.getLogger(__name__)
+
+def _clean_text(text: str) -> str:
+    """
+    Make TTS-friendly text:
+    - remove markdown/symbol noise (*, [], ``, etc.)
+    - collapse whitespace
+    - keep it natural
+    """
+    if not text:
+        return ""
+
+    # Remove code fences/backticks
+    text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    text = text.replace("`", " ")
+
+    # Remove common markdown bullets/decoration
+    text = text.replace("•", " ")
+    text = re.sub(r"[*_~]+", " ", text)
+
+    # Remove bracketed junk that gets read aloud: [like this] or (like this)
+    # Keep parentheses if they contain normal words; strip if mostly symbols.
+    text = re.sub(r"$begin:math:display$\[\^$end:math:display$]*\]", " ", text)
+
+    # Remove stray symbols that frequently get spoken
+    text = re.sub(r"[{}$begin:math:display$$end:math:display$<>|^#$%=]+", " ", text)
+
+    # Collapse whitespace
+    text = re.sub(r"\s+", " ", text).strip()
+
+    return text
+
+
+class JARVISVoice:
+    """
+    Jarvis voice wrapper.
+    - English default
+    - cleans text so it doesn't read symbols
+    - uses XTTS voice cloning if available (speaker_wav)
+    - avoids injecting "sir" everywhere (use your owner name instead)
+    """
+
+    def __init__(
+        self,
+        owner_name: str = "Guy",
+        default_language: str = "en",
+        default_voice: str = "jarvis",
+        voice_sample_wav: str = "voice_samples/jarvis_sample_22k_mono.wav",
+        prefer_device: str = "cpu",  # keep CPU for XTTS on Mac for stability
+    ):
+        self.owner_name = owner_name
+        self.default_language = default_language or "en"
+        self.default_voice = default_voice
+        self.voice_sample_wav = str(voice_sample_wav)
+        self.prefer_device = prefer_device
+
+        self._tts = None
+        self._tts_ready = False
+        self._coqui_available = False
+
+        # Playback libs (optional)
+        try:
+            import sounddevice  # noqa: F401
+            import soundfile    # noqa: F401
+            self._playback_libs = True
+        except Exception:
+            self._playback_libs = False
+            log.warning("Audio playback libs not available (sounddevice/soundfile). Will try OS playback fallback.")
+
+        # Coqui TTS availability
+        try:
+            from TTS.api import TTS  # noqa: F401
+            self._coqui_available = True
+            log.info("Coqui TTS available")
+        except Exception:
+            self._coqui_available = False
+            log.warning("Coqui TTS not available. Install with: pip install TTS")
+
+    def _ensure_tts(self):
+        if self._tts_ready:
+            return
+
+        if not self._coqui_available:
+            raise RuntimeError("No TTS engine available (Coqui TTS not installed).")
+
+        from TTS.api import TTS
+        import torch
+
+        # For XTTS on Mac: CPU is the most reliable. MPS often hits unsupported ops.
+        # If you *want* MPS later, set prefer_device="mps" and enable fallback env var:
+        # export PYTORCH_ENABLE_MPS_FALLBACK=1
+        model_name = "tts_models/multilingual/multi-dataset/xtts_v2"
+        self._tts = TTS(model_name, gpu=False)
+
+        if self.prefer_device == "mps" and torch.backends.mps.is_available():
+            # Fallback helps but can still be slow/quirky; CPU is safer.
+            os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+            try:
+                self._tts.to("mps")
+                log.info("Using device: mps (fallback may apply)")
+            except Exception:
+                self._tts.to("cpu")
+                log.info("Using device: cpu (mps move failed)")
+        else:
+            self._tts.to("cpu")
+            log.info("Using device: cpu")
+
+        self._tts_ready = True
+
+    def _best_speaker_kwargs(self):
+        """
+        XTTS is voice-cloning: use speaker_wav.
+        Some multi-speaker models require 'speaker'. If that happens, pick the first available.
+        """
+        kwargs = {}
+        wav_path = Path(self.voice_sample_wav)
+        if wav_path.exists():
+            kwargs["speaker_wav"] = str(wav_path)
+
+        # Optional: if a model ever complains "multi-speaker but no speaker provided",
+        # we'll auto-pick a speaker name in the retry path.
+        return kwargs
+
+    def _play_wav(self, wav_path: str):
+        # Preferred: sounddevice/soundfile
+        if self._playback_libs:
+            try:
+                import soundfile as sf
+                import sounddevice as sd
+                data, sr = sf.read(wav_path, dtype="float32")
+                sd.play(data, sr)
+                sd.wait()
+                return
+            except Exception as e:
+                log.warning(f"sounddevice playback failed, falling back to afplay: {e}")
+
+        # macOS fallback
+        try:
+            subprocess.run(["afplay", wav_path], check=False)
+        except Exception as e:
+            log.error(f"OS playback failed: {e}")
+
+    def speak(
+        self,
+        text: str,
+        voice: str | None = None,
+        language: str | None = None,
+        play_audio: bool = True,
+        out_path: str | None = None,
+    ) -> str:
+        """
+        Synthesize speech. Returns path to the wav file.
+        """
+        self._ensure_tts()
+
+        voice = voice or self.default_voice
+        language = language or self.default_language
+
+        cleaned = _clean_text(text)
+        # XTTS sometimes mangles short multi-sentence inputs on some installs.
+# Force a single well-formed sentence for stability.
+cleaned = cleaned.replace(".", ". ").replace("  ", " ").strip()
+if cleaned.count(".") >= 2:
+    parts = [p.strip() for p in cleaned.split(".") if p.strip()]
+    cleaned = " ".join(parts) + "."
+
+        # Replace excessive "sir" behavior: prefer the owner's name.
+        # (We do NOT add 'sir' automatically at all.)
+        if self.owner_name and cleaned:
+            # If the text starts with "Sir," or "sir", swap to name.
+            cleaned = re.sub(r"^(sir[, ]+)", f"{self.owner_name}, ", cleaned, flags=re.I)
+
+        if not cleaned:
+            raise ValueError("Nothing to speak after cleaning text.")
+
+        # Output file
+        if out_path:
+            wav_out = out_path
+        else:
+            tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".wav")
+            wav_out = tmp.name
+            tmp.close()
+
+        kwargs = self._best_speaker_kwargs()
+
+        try:
+            self._tts.tts_to_file(
+                text=cleaned,
+                language=language,
+                file_path=wav_out,
+                **kwargs,
+            )
+        except Exception as e:
+            # Handle "multi-speaker but no speaker is provided" by retrying with a speaker id
+            msg = str(e).lower()
+            if "multi-speaker" in msg and "speaker" in msg:
+                try:
+                    sm = getattr(self._tts.synthesizer.tts_model, "speaker_manager", None)
+                    speaker_name = None
+                    if sm and getattr(sm, "speaker_names", None):
+                        speaker_name = sm.speaker_names[0]
+                    if speaker_name:
+                        self._tts.tts_to_file(
+                            text=cleaned,
+                            language=language,
+                            file_path=wav_out,
+                            speaker=speaker_name,
+                            **kwargs,
+                        )
+                    else:
+                        raise
+                except Exception:
+                    raise RuntimeError(f"Coqui TTS failed (speaker required, none available): {e}") from e
+            else:
+                raise RuntimeError(f"Coqui TTS error: {e}") from e
+
+        if play_audio:
+            self._play_wav(wav_out)
+
+        return wav_out

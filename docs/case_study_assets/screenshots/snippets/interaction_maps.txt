@@ -1,0 +1,34 @@
+ 323     def build_interaction_maps(self):
+ 324         """Build maps for drug-gene relationships."""
+ 325         logger.info("Building interaction maps...")
+ 326 
+ 327         for rel in self.relationships:
+ 328             # Drug -> Gene mapping
+ 329             if 'Chemical' in rel.entity1_type and 'Gene' in rel.entity2_type:
+ 330                 self.drug_gene_map[rel.entity1_id].add(rel.entity2_name)
+ 331                 self.gene_drug_map[rel.entity2_name].add(rel.entity1_id)
+ 332             elif 'Gene' in rel.entity1_type and 'Chemical' in rel.entity2_type:
+ 333                 self.drug_gene_map[rel.entity2_id].add(rel.entity1_name)
+ 334                 self.gene_drug_map[rel.entity1_name].add(rel.entity2_id)
+ 335 
+ 336         logger.info(f"Built maps: {len(self.drug_gene_map)} drugs with gene associations")
+ 337 
+ 338     def compute_drug_drug_interactions(self):
+ 339         """Compute potential DDIs based on shared gene interactions."""
+ 340         logger.info("Computing drug-drug interactions...")
+ 341 
+ 342         # Key pharmacogenes that indicate potential interactions
+ 343         critical_genes = {
+ 344             'CYP2D6', 'CYP2C9', 'CYP2C19', 'CYP3A4', 'CYP3A5',
+ 345             'CYP1A2', 'CYP2B6', 'CYP2E1',  # CYP450 enzymes
+ 346             'SLCO1B1', 'ABCB1', 'ABCG2',  # Transporters
+ 347             'VKORC1', 'DPYD', 'TPMT', 'UGT1A1',  # Key pharmacogenes
+ 348             'HLA-B', 'HLA-A',  # HLA genes for hypersensitivity
+ 349         }
+ 350 
+ 351         # Find drugs that interact with the same critical genes
+ 352         interaction_count = 0
+ 353         processed_pairs = set()
+ 354 
+ 355         for gene_symbol in critical_genes:
+ 356             if gene_symbol in self.gene_drug_map:

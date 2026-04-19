@@ -1,0 +1,16 @@
+ 108 prewarm_foundation_model_if_needed() {
+ 109   if [[ "$PREWARM_FOUNDATION_MODEL" != "1" ]]; then
+ 110     log "PREWARM_FOUNDATION_MODEL=0, skipping local foundation model prewarm"
+ 111     return
+ 112   fi
+ 113 
+ 114   if ! is_truthy "$FOUNDATION_GATEWAY_ENABLED"; then
+ 115     log "Skipping local foundation model prewarm: gateway disabled"
+ 116     return
+ 117   fi
+ 118 
+ 119   local health_file
+ 120   health_file="$(mktemp /tmp/mymedbuddy_foundation_health.XXXXXX.json)"
+ 121   if ! foundation_gateway_health_json >"$health_file" 2>/dev/null; then
+ 122     log "Skipping local foundation model prewarm: foundation health endpoint not reachable"
+ 123     rm -f "$health_file"

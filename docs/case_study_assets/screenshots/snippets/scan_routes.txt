@@ -1,0 +1,21 @@
+  41 @router.post("/resolve-barcodes")
+  42 async def resolve_scan_barcodes(payload: dict[str, Any]) -> dict[str, Any]:
+  43     codes = payload.get("codes", [])
+  44     if not isinstance(codes, list):
+  45         raise HTTPException(status_code=400, detail="codes must be a list")
+  46     normalized_codes = [code for code in codes if isinstance(code, dict)]
+  47     return _barcode_resolver.resolve_many(normalized_codes)
+  48 
+  49 
+  50 @router.post("/scan-document", response_model=ScanDocumentResponse)
+  51 async def scan_document(request: ScanDocumentRequest) -> ScanDocumentResponse:
+  52     bundle = _document_parser.parse_document(
+  53         pages=[page.model_dump() for page in request.pages],
+  54         qr_codes=[qr.model_dump() for qr in request.qr_codes],
+  55         current_medications=[med.model_dump() for med in request.current_medications],
+  56         user_id=request.user_id,
+  57         source_text_raw=request.source_text_raw,
+  58         follow_qr_links=request.follow_qr_links,
+  59     )
+  60 
+  61     persisted = _import_service.persist_document(

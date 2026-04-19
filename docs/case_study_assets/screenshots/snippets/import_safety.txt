@@ -1,0 +1,62 @@
+  98     def build_import_payload(self, candidate: dict[str, Any]) -> dict[str, Any]:
+  99         source_document_id = str(candidate.get("source_document_id") or "").strip()
+ 100         source_text_raw = str(candidate.get("source_text_raw") or "").strip()
+ 101         normalization_source = str(candidate.get("normalization_source") or "").strip()
+ 102         normalization_hook = str(candidate.get("normalization_hook") or "").strip()
+ 103         if not source_document_id:
+ 104             raise ValueError("Scan imports require a source_document_id for provenance.")
+ 105         if not source_text_raw:
+ 106             raise ValueError("Scan imports require source_text_raw for audit provenance.")
+ 107         if not normalization_source or not normalization_hook:
+ 108             raise ValueError("Scan imports require normalization provenance before import.")
+ 109 
+ 110         provenance = {
+ 111             "source": "scanned_document",
+ 112             "source_document_id": source_document_id,
+ 113             "ndc": candidate.get("ndc"),
+ 114             "matched_ndc": candidate.get("matched_ndc") or candidate.get("ndc"),
+ 115             "scan_confidence": candidate.get("scan_confidence"),
+ 116             "source_qr_urls": candidate.get("source_qr_urls", []),
+ 117             "extraction_warnings": candidate.get("extraction_warnings", []),
+ 118             "normalization_source": normalization_source,
+ 119             "normalization_identifier": candidate.get("normalization_identifier"),
+ 120             "normalization_match_type": candidate.get("normalization_match_type"),
+ 121             "normalization_hook": normalization_hook,
+ 122         }
+ 123         return {
+ 124             "id": f"scan_import_{uuid4().hex}",
+ 125             "name": candidate.get("drug_name_normalized") or candidate.get("drug_name_raw"),
+ 126             "generic_name": candidate.get("generic_name"),
+ 127             "brand_names": [candidate.get("brand_name")] if candidate.get("brand_name") else [],
+ 128             "drug_class": candidate.get("medication_class"),
+ 129             "dosage": candidate.get("strength_value") or candidate.get("dose_amount") or "1",
+ 130             "dosage_unit": candidate.get("strength_unit") or candidate.get("dose_unit") or "mg",
+ 131             "frequency": candidate.get("frequency") or "daily",
+ 132             "route": candidate.get("route_of_administration") or "PO",
+ 133             "indication": candidate.get("indication"),
+ 134             "prescribed_by": candidate.get("prescriber_name"),
+ 135             "pharmacy": candidate.get("pharmacy_name"),
+ 136             "refills_remaining": candidate.get("refill_count"),
+ 137             "expiration_date": candidate.get("expiration_date"),
+ 138             "source": "scanned_document",
+ 139             "source_document_id": source_document_id,
+ 140             "scan_confidence": candidate.get("scan_confidence"),
+ 141             "extraction_warnings": candidate.get("extraction_warnings", []),
+ 142             "source_text_raw": source_text_raw,
+ 143             "source_qr_urls": candidate.get("source_qr_urls", []),
+ 144             "import_status": "imported_from_scan",
+ 145             "imported_at": datetime.now(timezone.utc).isoformat(),
+ 146             "import_audit_required": True,
+ 147             "normalization_source": normalization_source,
+ 148             "normalization_identifier": candidate.get("normalization_identifier"),
+ 149             "normalization_match_type": candidate.get("normalization_match_type"),
+ 150             "normalization_hook": normalization_hook,
+ 151             "matched_ndc": candidate.get("matched_ndc") or candidate.get("ndc"),
+ 152             "provenance": provenance,
+ 153         }
+ 154 
+ 155     def write_import_audit(
+ 156         self,
+ 157         *,
+ 158         user_id: str | None,
+ 159         candidate: dict[str, Any],

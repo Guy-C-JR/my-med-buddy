@@ -1,0 +1,5 @@
+  14 LOCAL_ROOT="${LOCAL_ROOT:-$HOME/Code/MyMedBuddy}"
+  15 PROJECT_NAME="${PROJECT_NAME:-MyMedBuddyXCODE}"
+  16 SCHEME="${SCHEME:-MyMedBuddyXCODE}"
+  17 BUNDLE_ID="${BUNDLE_ID:-com.guyjr.MyMedBuddy}"
+  18 SIM_NAME="${SIM_NAME:-iPhone 16}"

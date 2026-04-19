@@ -1,0 +1,22 @@
+  76     def parse_document(
+  77         self,
+  78         *,
+  79         pages: list[dict[str, Any]],
+  80         qr_codes: list[dict[str, Any]] | None = None,
+  81         current_medications: list[dict[str, Any]] | None = None,
+  82         source_document_id: str | None = None,
+  83         user_id: str | None = None,
+  84         source_text_raw: str | None = None,
+  85         follow_qr_links: bool = True,
+  86     ) -> ParseBundle:
+  87         document_id = source_document_id or f"scan_{uuid4().hex}"
+  88         current_medications = current_medications or []
+  89         raw_qr_codes = qr_codes or []
+  90         resolved_qr_codes = self.qr_resolver.resolve_many(raw_qr_codes, follow_links=follow_qr_links)
+  91 
+  92         page_texts = [str(page.get("ocr_text") or "").strip() for page in pages]
+  93         full_text = source_text_raw or "\n\n".join(text for text in page_texts if text.strip())
+  94         lines = [
+  95             line.strip()
+  96             for line in full_text.splitlines()
+  97             if line and line.strip()

@@ -1,0 +1,46 @@
+1063     async def handle(self, query: str, user_id: str | None, context: dict[str, Any] | None = None) -> dict[str, Any]:
+1064         interaction_id = f"eve_{uuid4().hex}"
+1065         ctx = dict(context or {})
+1066         clarification_ctx = ctx.get("clarification") if isinstance(ctx.get("clarification"), dict) else {}
+1067         original_query = str(
+1068             clarification_ctx.get("original_query")
+1069             or ctx.get("original_query")
+1070             or ""
+1071         ).strip()
+1072         effective_query = query
+1073         if original_query and original_query.lower() not in query.lower():
+1074             effective_query = f"{original_query}\nClarification update: {query}"
+1075 
+1076         clinical = is_clinical_query(effective_query)
+1077         extracted_genes = self._extract_genes(effective_query)
+1078         intent = self._intent(effective_query, clinical=clinical)
+1079         clarification_target = str(clarification_ctx.get("target_field") or "").strip().lower()
+1080         if clarification_target in {"medication_class", "medication_name"}:
+1081             intent = "DDI_CHECK"
+1082         if intent == "GENERAL_QA" and self._should_force_gene_intent(effective_query, extracted_genes):
+1083             intent = "GENETICS_INFO"
+1084         if intent == "GENETICS_INFO" and extracted_genes:
+1085             ctx.setdefault("genes", extracted_genes)
+1086             ctx.setdefault("gene_symbols", extracted_genes)
+1087         tools_called: list[str] = []
+1088         evidence_used_ids: list[str] = []
+1089         evidence_required = clinical or intent in {"DDI_CHECK", "MED_INFO", "GENETICS_INFO", "SYMPTOM_TRIAGE"}
+1090 
+1091         if self._EMERGENCY_RE.search(effective_query):
+1092             _, safety = sanitize_output("", context=ctx)
+1093             safety = dict(safety)
+1094             safety["policy_refusal"] = "emergency_escalation"
+1095             eve_meta = {
+1096                 "intent": "SYMPTOM_TRIAGE",
+1097                 "evidence_required": True,
+1098                 "evidence_used_ids": [],
+1099                 "tools_called": [],
+1100                 "refused_reason": "emergency_escalation",
+1101             }
+1102             self.audit.log(
+1103                 user_id=user_id,
+1104                 intent="SYMPTOM_TRIAGE",
+1105                 refused_reason="emergency_escalation",
+1106                 evidence_ids=[],
+1107                 tools_called=[],
+1108                 safety=safety,

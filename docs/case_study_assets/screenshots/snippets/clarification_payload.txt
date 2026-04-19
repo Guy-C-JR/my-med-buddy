@@ -1,0 +1,52 @@
+ 661     def _requires_med_clarification(self, query: str, meds: list[str]) -> bool:
+ 662         if len(meds) < 2:
+ 663             return True
+ 664         class_tokens = self._extract_class_tokens_for_clarification(query, meds)
+ 665         if class_tokens:
+ 666             pair_key = tuple(sorted((self._compact_text(meds[0]), self._compact_text(meds[1]))))
+ 667             # Allow class-level deterministic answers only when an explicit local class pair exists.
+ 668             if pair_key not in self._ddi_compact_pairs:
+ 669                 return True
+ 670         generic_tokens = {"pill", "medicine", "medication", "heart", "pain", "my", "new", "safe", "take"}
+ 671         for med in meds[:2]:
+ 672             words = re.findall(r"[a-z]+", med.lower())
+ 673             informative = [word for word in words if word not in generic_tokens]
+ 674             if not informative:
+ 675                 return True
+ 676         return False
+ 677 
+ 678     def _clarification_prompt_for_ddi(self, query: str, meds: list[str]) -> str:
+ 679         class_tokens = self._extract_class_tokens_for_clarification(query, meds)
+ 680         details = [self._CLASS_HINTS[token] for token in class_tokens if token in self._CLASS_HINTS]
+ 681         if details:
+ 682             detail_text = " ".join(dict.fromkeys(details))
+ 683             return (
+ 684                 "I can help, but I need more detail before I can answer safely. "
+ 685                 f"{detail_text} "
+ 686                 "Please include exact generic or brand names, strengths, and when each medication is taken."
+ 687             )
+ 688         return (
+ 689             "I can’t confirm safely without the exact medication names, strengths, and timing. "
+ 690             "Please share both medicine names, strengths, and when you take them."
+ 691         )
+ 692 
+ 693     @classmethod
+ 694     def _class_token_to_option_value(cls, class_token: str) -> str:
+ 695         normalized = cls._normalize_text(class_token)
+ 696         compact = cls._compact_text(normalized)
+ 697         if compact.endswith("class"):
+ 698             return normalized.replace(" ", "_")
+ 699         return f"{compact}_class" if compact else ""
+ 700 
+ 701     def _build_medication_clarification_payload(self, query: str, meds: list[str], question: str) -> dict[str, Any]:
+ 702         class_tokens = self._extract_class_tokens_for_clarification(query, meds)
+ 703         option_values: list[str] = []
+ 704         seen_values: set[str] = set()
+ 705 
+ 706         if class_tokens:
+ 707             for token in class_tokens:
+ 708                 grouped = self._CLASS_OPTION_GROUPS.get(token)
+ 709                 if grouped:
+ 710                     for value in grouped:
+ 711                         if value not in seen_values:
+ 712                             seen_values.add(value)
